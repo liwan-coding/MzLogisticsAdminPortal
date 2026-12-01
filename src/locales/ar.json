@@ -967,6 +967,7 @@
     "offerSelectionAdminHint": "عروض المزودين تبقى عند الإدارة. تنشر الإدارة عرضاً واحداً بسعر أعلى، والعميل يقبل هذا العرض.",
     "offerSelectionSave": "حفظ وضع الاختيار",
     "offerSelectionSaved": "تم حفظ وضع الاختيار. الطلبات الجديدة المنشورة ستستخدمه.",
+    "offerSelectionLoadFailed": "تعذر تحميل وضع الاختيار الحالي.",
     "offerSelectionFailed": "تعذر حفظ وضع الاختيار."
   },
   "users": {

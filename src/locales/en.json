@@ -967,6 +967,7 @@
     "offerSelectionAdminHint": "Provider quotations stay with the admin. The admin publishes one marked-up offer, and the customer accepts that offer.",
     "offerSelectionSave": "Save selection mode",
     "offerSelectionSaved": "Selection mode saved. New published requests will use it.",
+    "offerSelectionLoadFailed": "Unable to load the current selection mode.",
     "offerSelectionFailed": "Unable to save the selection mode."
   },
   "users": {
