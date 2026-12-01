@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { fetchOrganization, verifyOrganization } from '@/core/api/services.ts'
+import { fetchOrganization, updateOrganizationCommission, verifyOrganization } from '@/core/api/services.ts'
+import type { Organization } from '@/core/api/types.ts'
 import { getApiMessage } from '@/core/api/client.ts'
 import { useAuth } from '@/core/auth/AuthContext.tsx'
 import { PERMISSIONS } from '@/core/constants/permissions.ts'
@@ -14,6 +15,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge.tsx'
 import { InfoGrid } from '@/shared/components/InfoGrid.tsx'
 import { FormField } from '@/shared/components/FormField.tsx'
 import { SectionTitle } from '@/shared/components/SectionTitle.tsx'
+import { useCatalog } from '@/shared/hooks/useCatalog.ts'
 import { IconWell } from '@/shared/components/IconWell.tsx'
 import { AppIcon } from '@/shared/icons/NavIcons.tsx'
 import { displayValue, formatDate, organizationName } from '@/shared/utils/format.ts'
@@ -27,6 +29,80 @@ function ContactValue({ value, href }: { value?: string | null; href: string }) 
     <a className="mz-link" href={href}>
       {value}
     </a>
+  )
+}
+
+function commissionPercent(rate?: string | number | null) {
+  return rate == null ? '' : String(Number((Number(rate) * 100).toFixed(2)))
+}
+
+function ProviderCommission({ organization, routeId, canEdit }: {
+  organization: Organization
+  routeId: string
+  canEdit: boolean
+}) {
+  const { t, i18n } = useTranslation()
+  const catalog = useCatalog()
+  const queryClient = useQueryClient()
+  const [draft, setDraft] = useState<string | null>(null)
+  const savedPercent = commissionPercent(organization.commission_rate)
+  const effectiveRate = organization.effective_commission_rate
+  const defaultRate = catalog.data?.commission_rate
+  const percentFormat = new Intl.NumberFormat(i18n.language, { style: 'percent', maximumFractionDigits: 2 })
+  const save = useMutation({
+    mutationFn: (rate: number | null) => updateOrganizationCommission(organization.id, { commission_rate: rate }),
+    onSuccess: async (updated) => {
+      const key = ['organization', routeId]
+      await queryClient.cancelQueries({ queryKey: key })
+      queryClient.setQueryData(key, updated)
+      setDraft(null)
+      await queryClient.invalidateQueries({ queryKey: ['providers'] })
+    },
+  })
+
+  return (
+    <section className="mz-card">
+      <div className="mz-card__body">
+        <SectionTitle icon="commission" title={t('providers.commissionTitle')} />
+        <InfoGrid fields={[
+          { label: t('providers.commissionRate'), value: effectiveRate == null ? null : percentFormat.format(Number(effectiveRate)) },
+          { label: t('providers.commissionSource'), value: t(savedPercent === '' ? 'providers.commissionDefault' : 'providers.commissionCustom') },
+        ]} />
+        {canEdit && (
+          <form className="mz-form" onSubmit={(event) => {
+            event.preventDefault()
+            if (draft === null || draft === savedPercent || save.isPending) return
+            save.mutate(draft === '' ? null : Number(draft) / 100)
+          }}>
+            <FormField
+              label={t('providers.commissionRate')}
+              htmlFor="provider-commission"
+              hint={defaultRate == null ? t('providers.commissionDefault') : t('providers.commissionFieldHint', { rate: percentFormat.format(defaultRate) })}
+            >
+              <input
+                id="provider-commission"
+                className="mz-input"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                value={draft ?? savedPercent}
+                disabled={save.isPending}
+                onChange={(event) => {
+                  setDraft(event.target.value)
+                  save.reset()
+                }}
+              />
+            </FormField>
+            {save.isError && <div className="mz-alert" role="alert">{getApiMessage(save.error, t('providers.commissionFailed'))}</div>}
+            {save.isSuccess && <div className="mz-alert mz-alert--ok" role="status">{t('providers.commissionSuccess')}</div>}
+            <button type="submit" className="mz-btn mz-btn--primary" disabled={save.isPending || draft === null || draft === savedPercent}>
+              {t(save.isPending ? 'common.saving' : 'providers.saveCommission')}
+            </button>
+          </form>
+        )}
+      </div>
+    </section>
   )
 }
 
@@ -164,6 +240,12 @@ export function ProviderDetailPage() {
               />
             </div>
           </section>
+          <ProviderCommission
+            key={org.id}
+            organization={org}
+            routeId={id}
+            canEdit={hasPermission(PERMISSIONS.PROVIDERS_MANAGE) || hasPermission(PERMISSIONS.SETTLEMENTS_MANAGE)}
+          />
           {hasPermission(PERMISSIONS.PROVIDERS_VERIFY) ? (
             <section className="mz-card">
               <div className="mz-card__body">
