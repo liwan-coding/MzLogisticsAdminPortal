@@ -500,6 +500,7 @@ export interface CatalogTruckType {
   name: string
   name_ar: string
   label?: string
+  image_url?: string | null
   is_active: boolean
   is_system: boolean
   is_platform: boolean
@@ -526,6 +527,8 @@ export interface TruckTypeInput {
   name_ar: string
   is_active?: boolean
   sort_order?: number
+  photo?: File
+  remove_photo?: boolean
 }
 
 export interface PaymentMethodInput {

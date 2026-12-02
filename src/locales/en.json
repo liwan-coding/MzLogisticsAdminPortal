@@ -802,6 +802,11 @@
   },
   "truckTypes": {
     "title": "Truck types",
+    "photo": "Photo",
+    "photoHint": "JPEG or PNG, up to 5 megapixels.",
+    "photoPreview": "Truck type photo preview",
+    "clearPhotoSelection": "Clear selected photo",
+    "removePhoto": "Remove photo",
     "subtitle": "Platform catalog used when providers add trucks and submit quotations.",
     "create": "Add type",
     "createTitle": "New truck type",
