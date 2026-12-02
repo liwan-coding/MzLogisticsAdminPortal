@@ -376,6 +376,15 @@
     "whatsappSent": "An activation message was sent on WhatsApp."
   },
   "drivers": {
+    "registration": "MoveX registration",
+    "allRegistrations": "All registrations",
+    "registrationStatus": { "pending": "Awaiting review", "approved": "Approved", "rejected": "Rejected" },
+    "approveRegistration": "Approve registration",
+    "rejectRegistration": "Reject registration",
+    "approveRegistrationBody": "Approve {{name}} to sign in and receive MoveX trips?",
+    "rejectRegistrationBody": "Reject the MoveX driver application for {{name}}?",
+    "reviewSaved": "Registration decision saved.",
+    "reviewFailed": "Unable to save the registration decision.",
     "title": "Drivers",
     "subtitle": "Drivers employed by the platform, and drivers belonging to service providers.",
     "platformTab": "Platform drivers",

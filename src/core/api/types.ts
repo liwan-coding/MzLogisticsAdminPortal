@@ -77,6 +77,7 @@ export interface DriverProfile {
   civil_id?: string | null
   trip_rate?: string | number | null
   status?: string | null
+  registration_status?: 'pending' | 'approved' | 'rejected' | null
 }
 
 export interface AuthUser {

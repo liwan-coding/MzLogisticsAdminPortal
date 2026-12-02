@@ -376,6 +376,15 @@
     "whatsappSent": "أُرسلت رسالة التفعيل عبر واتساب."
   },
   "drivers": {
+    "registration": "التسجيل في MoveX",
+    "allRegistrations": "جميع الطلبات",
+    "registrationStatus": { "pending": "بانتظار المراجعة", "approved": "مقبول", "rejected": "مرفوض" },
+    "approveRegistration": "قبول الطلب",
+    "rejectRegistration": "رفض الطلب",
+    "approveRegistrationBody": "هل تريد السماح لـ {{name}} بتسجيل الدخول واستلام رحلات MoveX؟",
+    "rejectRegistrationBody": "هل تريد رفض طلب {{name}} للتسجيل كسائق في MoveX؟",
+    "reviewSaved": "تم حفظ قرار التسجيل.",
+    "reviewFailed": "تعذّر حفظ قرار التسجيل.",
     "title": "السائقون",
     "subtitle": "سائقو المنصة، والسائقون التابعون لمقدمي الخدمة.",
     "platformTab": "سائقو المنصة",

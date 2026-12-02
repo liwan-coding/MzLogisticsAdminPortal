@@ -455,9 +455,17 @@ export async function fetchFleetForPlan(query: Pick<ListQuery, 'owner' | 'organi
   return [...first.items, ...rest.flatMap((page) => page.items)]
 }
 
-export async function fetchDrivers(query: ListQuery) {
-  const { data } = await api.get<ApiSuccess<AuthUser[]>>('/drivers', { params: toParams(query) })
+export async function fetchDrivers(query: ListQuery & { registration_status?: string; exclude_unapproved?: boolean }) {
+  const { registration_status, exclude_unapproved, ...list } = query
+  const { data } = await api.get<ApiSuccess<AuthUser[]>>('/drivers', {
+    params: { ...toParams(list), registration_status, exclude_unapproved: exclude_unapproved ? 1 : undefined },
+  })
   return unwrapList(data)
+}
+
+export async function reviewDriverRegistration(id: number, decision: 'approved' | 'rejected') {
+  const { data } = await api.patch<ApiSuccess<AuthUser>>(`/drivers/${id}/registration`, { decision })
+  return unwrapData(data)
 }
 
 export async function createDriver(payload: {

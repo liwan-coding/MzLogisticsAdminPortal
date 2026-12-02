@@ -55,7 +55,7 @@ export function TripAssignForm({ trip }: { trip: Trip }) {
   })
   const drivers = useQuery({
     queryKey: ['drivers', 'platform', 'assign'],
-    queryFn: () => fetchDrivers({ owner: 'platform', per_page: 100, page: 1 }),
+    queryFn: () => fetchDrivers({ owner: 'platform', per_page: 100, page: 1, exclude_unapproved: true }),
   })
 
   const save = useMutation({
