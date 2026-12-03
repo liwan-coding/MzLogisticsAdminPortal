@@ -192,6 +192,7 @@ export interface Quotation {
   id: number
   reference: string
   shipment_request_id: number
+  owned_by_platform?: boolean
   total_price?: string | number | null
   transport_price?: string | number | null
   price_per_trip?: string | number | null

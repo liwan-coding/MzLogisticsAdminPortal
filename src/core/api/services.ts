@@ -247,6 +247,10 @@ export async function publishPlatformOffer(shipmentId: string | number, payload:
   await api.post(`/shipments/${shipmentId}/platform-offers`, payload)
 }
 
+export async function submitPlatformQuotation(shipmentId: string | number, payload: OwnedPlatformOfferInput): Promise<void> {
+  await api.post(`/shipments/${shipmentId}/quotations/movex`, payload)
+}
+
 export async function confirmPlatformOffer(offerId: string | number): Promise<void> {
   await api.post(`/platform-offers/${offerId}/confirm`)
 }

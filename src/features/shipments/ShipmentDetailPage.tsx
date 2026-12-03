@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { cancelShipment, confirmPlatformOffer, fetchShipment, publishPlatformOffer, withdrawPlatformOffer, type PlatformOfferInput } from '@/core/api/services.ts'
+import { cancelShipment, confirmPlatformOffer, fetchShipment, publishPlatformOffer, submitPlatformQuotation, withdrawPlatformOffer, withdrawQuotation, type PlatformOfferInput } from '@/core/api/services.ts'
 import { getApiMessage } from '@/core/api/client.ts'
 import { useAuth } from '@/core/auth/AuthContext.tsx'
 import { PERMISSIONS } from '@/core/constants/permissions.ts'
@@ -44,6 +44,7 @@ export function ShipmentDetailPage() {
   const [offerMessage, setOfferMessage] = useState('')
   const [offerError, setOfferError] = useState('')
   const query = useQuery({ queryKey: ['shipment', id], queryFn: () => fetchShipment(id), enabled: Boolean(id) })
+  const customerSelects = query.data?.offer_selection_mode === 'customer'
   const cancelMutation = useMutation({
     mutationFn: () => cancelShipment(id),
     onSuccess: async () => {
@@ -57,12 +58,22 @@ export function ShipmentDetailPage() {
     },
   })
   const publishOffer = useMutation({
-    mutationFn: (payload: PlatformOfferInput) => publishPlatformOffer(id, payload),
-    onSuccess: async (_data, payload) => {
+    mutationFn: async (payload: PlatformOfferInput) => {
+      if (customerSelects) {
+        if ('quotation_id' in payload) throw new Error('Customer selection requires a MoveX quotation.')
+        const { confirm: _confirm, ...quotation } = payload
+        await submitPlatformQuotation(id, quotation)
+        return t('shipments.movexQuotationSubmitted')
+      }
+      await publishPlatformOffer(id, payload)
+      return t(payload.confirm ? 'shipments.agreementConfirmed' : 'shipments.offerPublished')
+    },
+    onSuccess: async (message, payload) => {
       setOfferError('')
-      setOfferMessage(payload.confirm ? t('shipments.agreementConfirmed') : t('shipments.offerPublished'))
+      setOfferMessage(message)
       await queryClient.invalidateQueries({ queryKey: ['shipment', id] })
       await queryClient.invalidateQueries({ queryKey: ['shipments'] })
+      if (customerSelects) await queryClient.invalidateQueries({ queryKey: ['quotations'] })
       if (payload.confirm) {
         await queryClient.invalidateQueries({ queryKey: ['jobs'] })
       }
@@ -87,11 +98,22 @@ export function ShipmentDetailPage() {
     },
   })
   const withdrawOffer = useMutation({
-    mutationFn: (offerId: number) => withdrawPlatformOffer(offerId),
-    onSuccess: async () => {
+    mutationFn: async (offerId: number) => {
+      if (customerSelects) {
+        await withdrawQuotation(offerId)
+        return t('shipments.movexQuotationWithdrawn')
+      }
+      await withdrawPlatformOffer(offerId)
+      return t('shipments.offerWithdrawn')
+    },
+    onSuccess: async (message) => {
       setOfferError('')
-      setOfferMessage(t('shipments.offerWithdrawn'))
+      setOfferMessage(message)
       await queryClient.invalidateQueries({ queryKey: ['shipment', id] })
+      if (customerSelects) {
+        await queryClient.invalidateQueries({ queryKey: ['shipments'] })
+        await queryClient.invalidateQueries({ queryKey: ['quotations'] })
+      }
     },
     onError: (err) => {
       setOfferMessage('')
@@ -110,6 +132,7 @@ export function ShipmentDetailPage() {
   const shipment = query.data
   const quotations = shipment.quotations ?? []
   const adminSelects = shipment.offer_selection_mode === 'admin'
+  const canManageQuotations = hasPermission(PERMISSIONS.QUOTATIONS_MANAGE)
   const customerName = organizationName(shipment.customer)
   const canCancel =
     hasPermission(PERMISSIONS.SHIPMENTS_MANAGE) && shipment.status !== 'cancelled' && shipment.status !== 'awarded'
@@ -307,10 +330,11 @@ export function ShipmentDetailPage() {
         </div>
       </section>
 
-      {adminSelects ? (
+      {adminSelects || (canManageQuotations && shipment.status === 'published') ? (
         <CustomerOfferPanel
+          key={shipment.id}
           shipment={shipment}
-          canManage={hasPermission(PERMISSIONS.QUOTATIONS_MANAGE)}
+          canManage={canManageQuotations}
           message={offerMessage}
           error={offerError}
           publishing={publishOffer.isPending}
@@ -319,9 +343,10 @@ export function ShipmentDetailPage() {
           onPublish={(payload) => publishOffer.mutate(payload)}
           onConfirm={(offerId) => confirmOffer.mutate(offerId)}
           onWithdraw={(offerId) => withdrawOffer.mutate(offerId)}
-          canSubmitOnBehalf={canSubmitOnBehalf}
+          canSubmitOnBehalf={adminSelects && canSubmitOnBehalf}
         />
-      ) : canSubmitOnBehalf ? (
+      ) : null}
+      {!adminSelects && canSubmitOnBehalf ? (
         <section className="mz-card mz-section">
           <div className="mz-card__body mz-offer">
             <div className="mz-segment" role="radiogroup" aria-label={t('shipments.onBehalfTitle')}>

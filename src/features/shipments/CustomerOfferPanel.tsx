@@ -83,10 +83,11 @@ export function CustomerOfferPanel({
   canSubmitOnBehalf = false,
 }: CustomerOfferPanelProps) {
   const { t } = useTranslation()
+  const customerSelects = shipment.offer_selection_mode === 'customer'
   const [selectedQuotationId, setSelectedQuotationId] = useState('')
   const [priceMode, setPriceMode] = useState<PriceMode>('fixed')
   const [amountInput, setAmountInput] = useState('')
-  const [source, setSource] = useState<'provider' | 'platform' | 'onBehalf'>('provider')
+  const [source, setSource] = useState<'provider' | 'platform' | 'onBehalf'>(customerSelects ? 'platform' : 'provider')
   const [ownedForm, setOwnedForm] = useState({
     pricing_basis: 'trip' as PricingBasis,
     unit_price: '',
@@ -134,6 +135,7 @@ export function CustomerOfferPanel({
   })
 
   const quotations = (shipment.quotations ?? []).filter((row) => row.status === 'submitted')
+  const movexQuotation = customerSelects ? quotations.find((row) => row.owned_by_platform) : undefined
   const selectable = quotations.filter((row) => !isExpired(row.valid_until))
   const lowest = selectable.reduce<Quotation | null>((best, row) => {
     const price = moneyAmount(row.total_price)
@@ -166,7 +168,7 @@ export function CustomerOfferPanel({
   const canPublish = canManage && shipment.status === 'published' && selectable.length > 0
   const canCompose = canManage && shipment.status === 'published'
   const offerIsLive = shipment.platform_offer != null
-  const showComposer = !offerIsLive || replacing
+  const showComposer = !movexQuotation && (!offerIsLive || replacing)
   const ownedPrice = Number(ownedForm.unit_price)
   const ownedTrips = billableTripCount(Number(ownedForm.truck_count), Number(ownedForm.trip_count))
   const ownedWeight = shipmentWeightTons(shipment.weight_tons)
@@ -211,10 +213,24 @@ export function CustomerOfferPanel({
   return (
     <section className="mz-card mz-section">
       <div className="mz-card__body mz-offer">
-        <SectionTitle icon="quotations" title={t('shipments.platformOffer')} />
-        {!offerIsLive || replacing ? <p className="mz-offer__hint">{t('shipments.platformOfferHint')}</p> : null}
+        <SectionTitle icon="quotations" title={t(customerSelects ? 'shipments.movexQuotation' : 'shipments.platformOffer')} />
+        {!customerSelects && (!offerIsLive || replacing) ? <p className="mz-offer__hint">{t('shipments.platformOfferHint')}</p> : null}
         {message ? <div className="mz-alert mz-alert--ok">{message}</div> : null}
         {error ? <div className="mz-alert">{error}</div> : null}
+
+        {movexQuotation ? (
+          <div className="mz-form-actions">
+            <Link className="mz-link" to={`/quotations/${movexQuotation.id}`}>{movexQuotation.reference}</Link>
+            <StatusBadge status={movexQuotation.status} />
+            <strong>{formatMoney(movexQuotation.total_price, movexQuotation.currency ?? undefined)}</strong>
+            {canCompose ? (
+              <button type="button" className="mz-btn mz-btn--ghost" disabled={withdrawing}
+                onClick={() => onWithdraw(movexQuotation.id)}>
+                {t('shipments.withdrawMovexQuotation')}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
 
         {shipment.platform_offer ? (
           <PublishedOffer
@@ -258,7 +274,7 @@ export function CustomerOfferPanel({
           </div>
         ) : null}
 
-        {showComposer && canCompose ? (
+        {!customerSelects && showComposer && canCompose ? (
           <div className="mz-offer__group">
             <h3 id="offer-source">{t('shipments.offerSource')}</h3>
             <div className="mz-segment" role="radiogroup" aria-labelledby="offer-source">
@@ -332,7 +348,7 @@ export function CustomerOfferPanel({
               })
             }}
           >
-            <p className="mz-offer__hint">{t('shipments.platformOfferFormHint')}</p>
+            <p className="mz-offer__hint">{t(customerSelects ? 'shipments.movexQuotationHint' : 'shipments.platformOfferFormHint')}</p>
             <QuoteExecutionFields
               shipment={shipment}
               trucks={platformFleet.data ?? []}
@@ -389,19 +405,21 @@ export function CustomerOfferPanel({
                 onChange={(event) => setOwnedForm((current) => ({ ...current, conditions: event.target.value }))}
               />
             </FormField>
-            <p className="mz-offer__hint">{t('shipments.offerActionHint')}</p>
+            {!customerSelects ? <p className="mz-offer__hint">{t('shipments.offerActionHint')}</p> : null}
             <div className="mz-form-actions">
               <button type="submit" value="publish" className="mz-btn mz-btn--ghost" disabled={publishing || confirming || !ownedReady}>
-                {t('shipments.publishOffer')}
+                {t(customerSelects ? 'shipments.submitMovexQuotation' : 'shipments.publishOffer')}
               </button>
-              <button type="submit" value="confirm" className="mz-btn mz-btn--primary" disabled={publishing || confirming || !ownedReady}>
-                {t('shipments.confirmAgreement')}
-              </button>
+              {!customerSelects ? (
+                <button type="submit" value="confirm" className="mz-btn mz-btn--primary" disabled={publishing || confirming || !ownedReady}>
+                  {t('shipments.confirmAgreement')}
+                </button>
+              ) : null}
             </div>
           </form>
         ) : null}
 
-        {showComposer && source === 'provider' && canPublish ? (
+        {!customerSelects && showComposer && source === 'provider' && canPublish ? (
           <form
             className="mz-form mz-offer-form"
             onSubmit={(event) => {
