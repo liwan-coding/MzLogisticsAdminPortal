@@ -98,6 +98,26 @@ export function formatDate(value?: string | null): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', numberingSystem: 'latn' }).format(date)
 }
 
+const muscatCalendar = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Muscat',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+})
+
+export function formatExpiryDate(value?: string | null): string {
+  const day = value?.slice(0, 10)
+  if (!day || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return formatDate(value)
+  const date = new Date(day)
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== day) return formatDate(value)
+
+  const parts = muscatCalendar.formatToParts(new Date())
+  const today = ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type)?.value).join('-')
+  const locale = i18n.language.startsWith('ar') ? 'ar' : 'en-GB'
+  const label = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', numberingSystem: 'latn', timeZone: 'UTC' }).format(date)
+  return day < today ? `${label} (${i18n.t('status.expired')})` : label
+}
+
 export function formatDateTime(value?: string | null): string {
   if (!value) {
     return i18n.t('common.noValue')

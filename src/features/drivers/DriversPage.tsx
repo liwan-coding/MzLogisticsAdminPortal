@@ -16,7 +16,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge.tsx'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog.tsx'
 import { FormField } from '@/shared/components/FormField.tsx'
 import { useListQuery } from '@/shared/hooks/useListQuery.ts'
-import { displayValue, formatActivationCode, formatDate, formatDateTime, formatMoney, organizationName } from '@/shared/utils/format.ts'
+import { displayValue, formatActivationCode, formatExpiryDate, formatDateTime, formatMoney, organizationName } from '@/shared/utils/format.ts'
 import { ExcelImportDialog } from '@/shared/components/ExcelImportDialog.tsx'
 import { DownloadReportButton } from '@/shared/reports/DownloadReportButton.tsx'
 import { createListReport, listReportFilters, reportStatus } from '@/shared/reports/buildReport.ts'
@@ -160,7 +160,7 @@ export function DriversPage() {
     { id: 'phone', header: t('common.phone'), cell: (row) => displayValue(row.phone) },
     { id: 'license', header: t('drivers.license'), cell: (row) => displayValue(row.driver_profile?.license_number) },
     { id: 'civil', header: t('drivers.civilId'), cell: (row) => displayValue(row.driver_profile?.civil_id) },
-    { id: 'expiry', header: t('drivers.licenseExpiry'), cell: (row) => formatDate(row.driver_profile?.license_expires_at) },
+    { id: 'expiry', header: t('drivers.licenseExpiry'), cell: (row) => formatExpiryDate(row.driver_profile?.license_expires_at) },
     ...(owner === 'platform'
       ? [{ id: 'rate', header: t('drivers.tripRate'), cell: (row: AuthUser) => formatMoney(row.driver_profile?.trip_rate) }]
       : []),
@@ -250,7 +250,7 @@ export function DriversPage() {
                     displayValue(row.phone),
                     displayValue(row.driver_profile?.license_number),
                     displayValue(row.driver_profile?.civil_id),
-                    formatDate(row.driver_profile?.license_expires_at),
+                    formatExpiryDate(row.driver_profile?.license_expires_at),
                     ...(owner === 'platform' ? [formatMoney(row.driver_profile?.trip_rate)] : []),
                     reportStatus(t, row.driver_profile?.status),
                     formatDateTime(row.last_login_at),
