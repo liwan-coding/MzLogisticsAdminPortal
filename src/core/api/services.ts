@@ -166,14 +166,14 @@ export async function updateShipment(id: string | number, payload: UpdateShipmen
   return unwrapData(data)
 }
 
-function placesLanguage(language: string) {
+function requestLanguage(language: string) {
   return { headers: { 'Accept-Language': language.startsWith('ar') ? 'ar' : 'en' } }
 }
 
 export async function searchPlaces(query: string, language: string): Promise<PlaceSuggestion[]> {
   const { data } = await api.get<ApiSuccess<{ suggestions: PlaceSuggestion[] }>>('/places/autocomplete', {
     params: { query },
-    ...placesLanguage(language),
+    ...requestLanguage(language),
   })
   return unwrapData(data).suggestions
 }
@@ -181,7 +181,7 @@ export async function searchPlaces(query: string, language: string): Promise<Pla
 export async function placeDetails(placeId: string, language: string): Promise<PlaceLocation> {
   const { data } = await api.get<ApiSuccess<PlaceLocation>>('/places/details', {
     params: { place_id: placeId },
-    ...placesLanguage(language),
+    ...requestLanguage(language),
   })
   return unwrapData(data)
 }
@@ -189,7 +189,7 @@ export async function placeDetails(placeId: string, language: string): Promise<P
 export async function reversePlace(lat: number, lng: number, language: string): Promise<PlaceLocation | null> {
   const { data } = await api.get<ApiSuccess<Partial<PlaceLocation>>>('/places/reverse', {
     params: { lat, lng },
-    ...placesLanguage(language),
+    ...requestLanguage(language),
   })
   const place = unwrapData(data)
   if (typeof place.lat !== 'number' || typeof place.lng !== 'number') {
@@ -245,6 +245,10 @@ export type PlatformOfferInput = (ProviderPlatformOfferInput | OwnedPlatformOffe
 
 export async function publishPlatformOffer(shipmentId: string | number, payload: PlatformOfferInput): Promise<void> {
   await api.post(`/shipments/${shipmentId}/platform-offers`, payload)
+}
+
+export async function submitPlatformQuotation(shipmentId: string | number, payload: OwnedPlatformOfferInput): Promise<void> {
+  await api.post(`/shipments/${shipmentId}/quotations/movex`, payload)
 }
 
 export async function confirmPlatformOffer(offerId: string | number): Promise<void> {
@@ -455,9 +459,17 @@ export async function fetchFleetForPlan(query: Pick<ListQuery, 'owner' | 'organi
   return [...first.items, ...rest.flatMap((page) => page.items)]
 }
 
-export async function fetchDrivers(query: ListQuery) {
-  const { data } = await api.get<ApiSuccess<AuthUser[]>>('/drivers', { params: toParams(query) })
+export async function fetchDrivers(query: ListQuery & { registration_status?: string; exclude_unapproved?: boolean }) {
+  const { registration_status, exclude_unapproved, ...list } = query
+  const { data } = await api.get<ApiSuccess<AuthUser[]>>('/drivers', {
+    params: { ...toParams(list), registration_status, exclude_unapproved: exclude_unapproved ? 1 : undefined },
+  })
   return unwrapList(data)
+}
+
+export async function reviewDriverRegistration(id: number, decision: 'approved' | 'rejected') {
+  const { data } = await api.patch<ApiSuccess<AuthUser>>(`/drivers/${id}/registration`, { decision })
+  return unwrapData(data)
 }
 
 export async function createDriver(payload: {
@@ -727,14 +739,35 @@ export async function fetchTruckTypes(): Promise<CatalogTruckType[]> {
   return unwrapData(data)
 }
 
-export async function createTruckType(payload: TruckTypeInput): Promise<CatalogTruckType> {
-  const { data } = await api.post<ApiSuccess<CatalogTruckType>>('/truck-types', payload)
+export async function createTruckType(payload: TruckTypeInput, language = 'en'): Promise<CatalogTruckType> {
+  const { data } = await api.post<ApiSuccess<CatalogTruckType>>(
+    '/truck-types',
+    payload.photo ? truckTypePhotoForm(payload, payload.photo) : payload,
+    requestLanguage(language),
+  )
   return unwrapData(data)
 }
 
-export async function updateTruckType(id: number, payload: Partial<TruckTypeInput>): Promise<CatalogTruckType> {
+export async function updateTruckType(id: number, payload: Partial<TruckTypeInput>, language = 'en'): Promise<CatalogTruckType> {
+  if (payload.photo) {
+    const form = truckTypePhotoForm(payload, payload.photo)
+    form.set('_method', 'PATCH')
+    const { data } = await api.post<ApiSuccess<CatalogTruckType>>(`/truck-types/${id}`, form, requestLanguage(language))
+    return unwrapData(data)
+  }
   const { data } = await api.patch<ApiSuccess<CatalogTruckType>>(`/truck-types/${id}`, payload)
   return unwrapData(data)
+}
+
+function truckTypePhotoForm({ code, name, name_ar, is_active, sort_order }: Partial<TruckTypeInput>, photo: File) {
+  const form = new FormData()
+  if (code !== undefined) form.set('code', code)
+  if (name !== undefined) form.set('name', name)
+  if (name_ar !== undefined) form.set('name_ar', name_ar)
+  if (is_active !== undefined) form.set('is_active', is_active ? '1' : '0')
+  if (sort_order !== undefined) form.set('sort_order', String(sort_order))
+  form.set('photo', photo)
+  return form
 }
 
 export async function deleteTruckType(id: number): Promise<void> {

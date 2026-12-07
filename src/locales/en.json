@@ -376,6 +376,15 @@
     "whatsappSent": "An activation message was sent on WhatsApp."
   },
   "drivers": {
+    "registration": "MoveX registration",
+    "allRegistrations": "All registrations",
+    "registrationStatus": { "pending": "Awaiting review", "approved": "Approved", "rejected": "Rejected" },
+    "approveRegistration": "Approve registration",
+    "rejectRegistration": "Reject registration",
+    "approveRegistrationBody": "Approve {{name}} to sign in and receive MoveX trips?",
+    "rejectRegistrationBody": "Reject the MoveX driver application for {{name}}?",
+    "reviewSaved": "Registration decision saved.",
+    "reviewFailed": "Unable to save the registration decision.",
     "title": "Drivers",
     "subtitle": "Drivers employed by the platform, and drivers belonging to service providers.",
     "platformTab": "Platform drivers",
@@ -431,6 +440,12 @@
     "noQuotations": "No quotations have been submitted yet.",
     "offerSelection": "Selection mode",
     "platformOffer": "Customer offer",
+    "movexQuotation": "Quote as MoveX",
+    "movexQuotationHint": "Set the price and trip plan for the MoveX fleet. This quotation will appear alongside other quotations for the customer to compare.",
+    "submitMovexQuotation": "Submit MoveX quotation",
+    "withdrawMovexQuotation": "Withdraw MoveX quotation",
+    "movexQuotationSubmitted": "MoveX quotation submitted.",
+    "movexQuotationWithdrawn": "MoveX quotation withdrawn.",
     "platformOfferHint": "Choose a provider quotation and set the customer price, or publish the platform's own offer. Publishing replaces the current offer. The customer sees only this offer.",
     "offerSource": "Offer source",
     "offerFromProvider": "Provider quotation",
@@ -802,6 +817,11 @@
   },
   "truckTypes": {
     "title": "Truck types",
+    "photo": "Photo",
+    "photoHint": "JPEG or PNG, up to 5 megapixels.",
+    "photoPreview": "Truck type photo preview",
+    "clearPhotoSelection": "Clear selected photo",
+    "removePhoto": "Remove photo",
     "subtitle": "Platform catalog used when providers add trucks and submit quotations.",
     "create": "Add type",
     "createTitle": "New truck type",
@@ -953,6 +973,7 @@
     "offerSelectionAdminHint": "Provider quotations stay with the admin. The admin publishes one marked-up offer, and the customer accepts that offer.",
     "offerSelectionSave": "Save selection mode",
     "offerSelectionSaved": "Selection mode saved. New published requests will use it.",
+    "offerSelectionLoadFailed": "Unable to load the current selection mode.",
     "offerSelectionFailed": "Unable to save the selection mode."
   },
   "users": {

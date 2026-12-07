@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { createDriver, fetchDrivers, resendDriverInvite, updateDriver, type SpreadsheetImportError } from '@/core/api/services.ts'
+import { createDriver, fetchDrivers, resendDriverInvite, reviewDriverRegistration, updateDriver, type SpreadsheetImportError } from '@/core/api/services.ts'
 import { getApiMessage } from '@/core/api/client.ts'
 import { useAuth } from '@/core/auth/AuthContext.tsx'
 import { PERMISSIONS } from '@/core/constants/permissions.ts'
@@ -16,7 +16,7 @@ import { StatusBadge } from '@/shared/components/StatusBadge.tsx'
 import { ConfirmDialog } from '@/shared/components/ConfirmDialog.tsx'
 import { FormField } from '@/shared/components/FormField.tsx'
 import { useListQuery } from '@/shared/hooks/useListQuery.ts'
-import { displayValue, formatActivationCode, formatDate, formatDateTime, formatMoney, organizationName } from '@/shared/utils/format.ts'
+import { displayValue, formatActivationCode, formatExpiryDate, formatDateTime, formatMoney, organizationName } from '@/shared/utils/format.ts'
 import { ExcelImportDialog } from '@/shared/components/ExcelImportDialog.tsx'
 import { DownloadReportButton } from '@/shared/reports/DownloadReportButton.tsx'
 import { createListReport, listReportFilters, reportStatus } from '@/shared/reports/buildReport.ts'
@@ -49,10 +49,13 @@ export function DriversPage() {
   const [error, setError] = useState('')
   const [importOpen, setImportOpen] = useState(false)
   const [invite, setInvite] = useState<{ code: string; whatsappSent: boolean; copied: boolean } | null>(null)
+  const [review, setReview] = useState<{ driver: AuthUser; decision: 'approved' | 'rejected' } | null>(null)
+  const registrationStatus = owner === 'platform' && list.type ? list.type : undefined
+  const listFilters = { search: list.search, status: list.status, owner, registration_status: registrationStatus }
 
   const query = useQuery({
-    queryKey: ['drivers', owner, list.search, list.status, list.page],
-    queryFn: () => fetchDrivers({ search: list.search, status: list.status, page: list.page, owner }),
+    queryKey: ['drivers', listFilters, list.page],
+    queryFn: () => fetchDrivers({ ...listFilters, page: list.page }),
   })
 
   const save = useMutation({
@@ -97,6 +100,17 @@ export function DriversPage() {
     onError: (err) => setError(getApiMessage(err, t('drivers.inviteFailed'))),
   })
 
+  const reviewMutation = useMutation({
+    mutationFn: (target: NonNullable<typeof review>) => reviewDriverRegistration(target.driver.id, target.decision),
+    onSuccess: async () => {
+      setReview(null)
+      setError('')
+      setFeedback(t('drivers.reviewSaved'))
+      await queryClient.invalidateQueries({ queryKey: ['drivers'] })
+    },
+    onError: (err) => setError(getApiMessage(err, t('drivers.reviewFailed'))),
+  })
+
   async function copyInvite() {
     if (!invite?.code) return
     try {
@@ -139,12 +153,14 @@ export function DriversPage() {
   }
 
   const subtitle = owner === 'platform' ? t('drivers.platformSubtitle') : t('drivers.providerSubtitle')
+  const reviewingDriver = editing?.driver_profile?.registration_status === 'pending'
+    || editing?.driver_profile?.registration_status === 'rejected'
   const columns: Column<AuthUser>[] = [
     { id: 'name', header: t('common.name'), cell: (row) => row.name },
     { id: 'phone', header: t('common.phone'), cell: (row) => displayValue(row.phone) },
     { id: 'license', header: t('drivers.license'), cell: (row) => displayValue(row.driver_profile?.license_number) },
     { id: 'civil', header: t('drivers.civilId'), cell: (row) => displayValue(row.driver_profile?.civil_id) },
-    { id: 'expiry', header: t('drivers.licenseExpiry'), cell: (row) => formatDate(row.driver_profile?.license_expires_at) },
+    { id: 'expiry', header: t('drivers.licenseExpiry'), cell: (row) => formatExpiryDate(row.driver_profile?.license_expires_at) },
     ...(owner === 'platform'
       ? [{ id: 'rate', header: t('drivers.tripRate'), cell: (row: AuthUser) => formatMoney(row.driver_profile?.trip_rate) }]
       : []),
@@ -152,6 +168,13 @@ export function DriversPage() {
       ? [{ id: 'company', header: t('drivers.company'), cell: (row: AuthUser) => organizationName(row.organization) }]
       : []),
     { id: 'status', header: t('common.status'), cell: (row) => <StatusBadge status={row.driver_profile?.status} /> },
+    ...(owner === 'platform' ? [{
+      id: 'registration',
+      header: t('drivers.registration'),
+      cell: (row: AuthUser) => row.driver_profile?.registration_status
+        ? t(`drivers.registrationStatus.${row.driver_profile.registration_status}`)
+        : displayValue(null),
+    }] : []),
     { id: 'login', header: t('drivers.lastLogin'), cell: (row) => formatDateTime(row.last_login_at) },
     ...(owner === 'platform' && canManage
       ? [
@@ -169,6 +192,16 @@ export function DriversPage() {
                   />
                 ) : null}
                 <TableIconButton icon="edit" label={t('common.edit')} onClick={() => openForm(row)} />
+                {row.driver_profile?.registration_status === 'pending' && (
+                  <>
+                    <button type="button" className="mz-btn" onClick={() => { setError(''); setReview({ driver: row, decision: 'approved' }) }}>
+                      {t('drivers.approveRegistration')}
+                    </button>
+                    <button type="button" className="mz-btn" onClick={() => { setError(''); setReview({ driver: row, decision: 'rejected' }) }}>
+                      {t('drivers.rejectRegistration')}
+                    </button>
+                  </>
+                )}
               </div>
             ),
           },
@@ -196,7 +229,7 @@ export function DriversPage() {
             <DownloadReportButton
               build={async () => {
                 const items = await fetchAllPages((page, perPage) =>
-                  fetchDrivers({ search: list.search, status: list.status, page, per_page: perPage, owner }),
+                  fetchDrivers({ ...listFilters, page, per_page: perPage }),
                 )
                 return createListReport({
                   title: t('drivers.title'),
@@ -217,7 +250,7 @@ export function DriversPage() {
                     displayValue(row.phone),
                     displayValue(row.driver_profile?.license_number),
                     displayValue(row.driver_profile?.civil_id),
-                    formatDate(row.driver_profile?.license_expires_at),
+                    formatExpiryDate(row.driver_profile?.license_expires_at),
                     ...(owner === 'platform' ? [formatMoney(row.driver_profile?.trip_rate)] : []),
                     reportStatus(t, row.driver_profile?.status),
                     formatDateTime(row.last_login_at),
@@ -241,7 +274,7 @@ export function DriversPage() {
       </div>
       </div>
       {feedback ? <div className="mz-alert mz-alert--ok">{feedback}</div> : null}
-      {error && !formOpen ? <div className="mz-alert mz-section-alert">{error}</div> : null}
+      {error && !formOpen && !review ? <div className="mz-alert mz-section-alert">{error}</div> : null}
       <FilterBar>
         <SearchInput value={list.search} onChange={(value) => list.setFilter('search', value)} />
         <StatusFilter
@@ -251,6 +284,15 @@ export function DriversPage() {
           allLabel={t('common.allStatuses')}
           label={(status) => t(`status.${status}`)}
         />
+        {owner === 'platform' && (
+          <StatusFilter
+            value={list.type}
+            options={['pending', 'approved', 'rejected']}
+            onChange={(value) => list.setFilter('type', value)}
+            allLabel={t('drivers.allRegistrations')}
+            label={(status) => t(`drivers.registrationStatus.${status}`)}
+          />
+        )}
       </FilterBar>
       <DataTable
         columns={columns}
@@ -279,7 +321,7 @@ export function DriversPage() {
             <input id="driver-name" className="mz-input" value={form.name} required maxLength={120} onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))} />
           </FormField>
           <FormField label={t('common.phone')} htmlFor="driver-phone" required>
-            <input id="driver-phone" className="mz-input" value={form.phone} required maxLength={32} onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))} />
+            <input id="driver-phone" className="mz-input" value={form.phone} required readOnly={reviewingDriver} maxLength={32} onChange={(event) => setForm((current) => ({ ...current, phone: event.target.value }))} />
           </FormField>
           <FormField label={t('common.email')} htmlFor="driver-email">
             <input id="driver-email" className="mz-input" type="email" value={form.email} onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))} />
@@ -298,7 +340,7 @@ export function DriversPage() {
               <input id="driver-rate" className="mz-input" type="number" min="0" step="0.001" value={form.trip_rate} onChange={(event) => setForm((current) => ({ ...current, trip_rate: event.target.value }))} />
             </FormField>
           ) : null}
-          {editing ? (
+          {editing && !reviewingDriver ? (
             <FormField label={t('common.status')} htmlFor="driver-status">
               <select id="driver-status" className="mz-select" value={form.status} onChange={(event) => setForm((current) => ({ ...current, status: event.target.value }))}>
                 {DRIVER_LIST_STATUSES.map((status) => (
@@ -310,6 +352,18 @@ export function DriversPage() {
             </FormField>
           ) : null}
         </form>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={review !== null}
+        title={t(review?.decision === 'rejected' ? 'drivers.rejectRegistration' : 'drivers.approveRegistration')}
+        confirmLabel={t(review?.decision === 'rejected' ? 'drivers.rejectRegistration' : 'drivers.approveRegistration')}
+        danger={review?.decision === 'rejected'}
+        busy={reviewMutation.isPending}
+        onConfirm={() => review && reviewMutation.mutate(review)}
+        onClose={() => { setReview(null); setError('') }}
+      >
+        {error ? <div className="mz-alert" role="alert">{error}</div> : null}
+        <p>{t(review?.decision === 'rejected' ? 'drivers.rejectRegistrationBody' : 'drivers.approveRegistrationBody', { name: review?.driver.name })}</p>
       </ConfirmDialog>
       <ExcelImportDialog
         open={importOpen}
