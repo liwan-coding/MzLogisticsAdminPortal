@@ -10,18 +10,45 @@ interface KpiCardProps {
   to?: string
   tone?: KpiTone
   icon?: ReactNode
+  kpiId?: string
+  accent?: boolean
 }
 
-export function KpiCard({ label, value, hint, to, tone = 'default', icon }: KpiCardProps) {
-  const className = `mz-kpi mz-kpi--${tone}${to ? ' mz-kpi--link' : ''}${icon ? ' mz-kpi--has-icon' : ''}`
+export function KpiCard({
+  label,
+  value,
+  hint,
+  to,
+  tone = 'default',
+  icon,
+  kpiId,
+  accent = false,
+}: KpiCardProps) {
+  const className = [
+    'mz-kpi',
+    `mz-kpi--${tone}`,
+    to ? 'mz-kpi--link' : '',
+    icon ? 'mz-kpi--has-icon' : '',
+    accent ? 'mz-kpi--accent' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   const body = (
     <>
-      <div className="mz-kpi__top">
-        {icon ? <span className="mz-kpi__icon">{icon}</span> : null}
-        <div className="mz-kpi__label">{label}</div>
+      <div className="mz-kpi__body">
+        <div className="mz-kpi__top">
+          <div className="mz-kpi__top-main">
+            {icon ? <span className="mz-kpi__icon">{icon}</span> : null}
+            <div className="mz-kpi__label">{label}</div>
+          </div>
+          {kpiId ? <span className="mz-kpi__id">{kpiId}</span> : null}
+        </div>
+        <div className="mz-kpi__value">{value}</div>
+        <div className="mz-kpi__hint">{hint ?? ' '}</div>
       </div>
-      <div className="mz-kpi__value">{value}</div>
-      <div className="mz-kpi__hint">{hint ?? ' '}</div>
+      <div className="mz-kpi__perforation" aria-hidden="true" />
+      <div className="mz-kpi__stub" aria-hidden="true" />
     </>
   )
 

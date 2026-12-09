@@ -21,7 +21,10 @@ export function Sidebar({ open, onNavigate }: SidebarProps) {
       <div className="mz-sidebar__brand">
         <div className="mz-sidebar__brand-row">
           <div className="mz-mark">MX</div>
-          <div className="mz-sidebar__name">{t('app.portal')}</div>
+          <div className="mz-sidebar__brand-copy">
+            <div className="mz-sidebar__name">{t('app.name')}</div>
+            <span className="mz-sidebar__role-pill">Admin</span>
+          </div>
           <button type="button" className="mz-sidebar__close" onClick={onNavigate} aria-label={t('common.closeMenu')}>
             <AppIcon name="close" width={14} height={14} />
           </button>

@@ -1,16 +1,16 @@
 export const reportTheme = {
-  ink: '1C1633',
-  muted: '6B647C',
-  white: 'FFFFFF',
-  purple: '27155E',
-  purpleMid: '3D22A8',
-  purpleSoft: 'EDE7FA',
-  amber: 'FFB020',
-  amberSoft: 'FFF6E0',
-  surface: 'F4F1F8',
-  border: 'E0DAEA',
-  stripe: 'F7F4FC',
-  success: '2F6F4E',
+  ink: '14110F',
+  muted: '6B6558',
+  white: 'FFFDF8',
+  purple: '121212',
+  purpleMid: '2A2A2A',
+  purpleSoft: 'EAE6DA',
+  amber: 'D94F33',
+  amberSoft: 'F8E4DE',
+  surface: 'F3EFE0',
+  border: 'DDD6C4',
+  stripe: 'EAE4D4',
+  success: '2F6B4F',
 } as const
 
 export function slugify(value: string): string {

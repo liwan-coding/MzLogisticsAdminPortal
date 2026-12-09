@@ -191,6 +191,7 @@ export function DashboardPage() {
             hint={t('dashboard.shipmentsOpenHint')}
             to="/shipments?status=published"
             tone={stats.shipments_open > 0 ? 'info' : 'default'}
+            kpiId="KPI 01"
           />
         ) : null}
         {hasPermission(PERMISSIONS.QUOTATIONS_VIEW) ? (
@@ -201,6 +202,8 @@ export function DashboardPage() {
             hint={t('dashboard.quotationsPendingHint')}
             to="/quotations?status=submitted"
             tone={stats.quotations_pending > 0 ? 'warning' : 'default'}
+            kpiId="KPI 02"
+            accent={stats.quotations_pending > 0}
           />
         ) : null}
         {canViewJobs ? (
@@ -211,6 +214,7 @@ export function DashboardPage() {
             hint={t('dashboard.jobsActiveHint')}
             to="/jobs?status=in_progress"
             tone={count(stats.jobs_pending_dispatch) > 0 ? 'warning' : 'info'}
+            kpiId="KPI 03"
           />
         ) : null}
         {canViewTrips ? (
@@ -221,6 +225,7 @@ export function DashboardPage() {
             hint={t('dashboard.tripsInTransitHint')}
             to={LIVE_TRACKING_ENABLED ? '/tracking' : '/trips?status=in_transit'}
             tone={stats.trips_in_transit > 0 ? 'info' : 'default'}
+            kpiId="KPI 04"
           />
         ) : null}
         </div>
@@ -245,6 +250,7 @@ export function DashboardPage() {
                 hint={t('dashboard.paymentsCompletedHint')}
                 to="/payments"
                 tone="success"
+                kpiId="KPI 05"
               />
             ) : null}
             {user?.user_type === 'platform' && hasPermission(PERMISSIONS.PAYMENTS_VIEW) ? (
@@ -253,6 +259,7 @@ export function DashboardPage() {
                 label={t('dashboard.commission')}
                 value={formatMoney(stats.commission_amount)}
                 hint={t('dashboard.commissionHint')}
+                kpiId="KPI 06"
               />
             ) : null}
             {hasPermission(PERMISSIONS.WALLETS_VIEW) ? (
@@ -262,6 +269,7 @@ export function DashboardPage() {
                 value={formatMoney(stats.provider_receivable)}
                 hint={t('dashboard.providerReceivableHint')}
                 to="/wallets"
+                kpiId="KPI 07"
               />
             ) : null}
             {hasPermission(PERMISSIONS.WALLETS_VIEW) ? (
@@ -272,6 +280,7 @@ export function DashboardPage() {
                 hint={t('dashboard.walletAvailableHint')}
                 to="/wallets"
                 tone={(stats.wallet_available ?? 0) > 0 ? 'success' : 'default'}
+                kpiId="KPI 08"
               />
             ) : null}
             {hasPermission(PERMISSIONS.INVOICES_VIEW) ? (
@@ -282,6 +291,8 @@ export function DashboardPage() {
                 hint={t('dashboard.invoices')}
                 to="/invoices?status=issued"
                 tone={count(stats.invoices_unpaid) > 0 ? 'warning' : 'default'}
+                kpiId="KPI 09"
+                accent={count(stats.invoices_unpaid) > 0}
               />
             ) : null}
           </div>
