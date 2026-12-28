@@ -1,8 +1,12 @@
-import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { fetchQuotations } from '@/core/api/services.ts'
-import type { Quotation } from '@/core/api/types.ts'
+import { fetchOfferSelectionMode, fetchQuotations, updateOfferSelectionMode } from '@/core/api/services.ts'
+import type { OfferSelectionSetting, Quotation } from '@/core/api/types.ts'
+import { useAuth } from '@/core/auth/AuthContext.tsx'
+import { PERMISSIONS } from '@/core/constants/permissions.ts'
+import { ConfirmDialog } from '@/shared/components/ConfirmDialog.tsx'
 import { PageHeader } from '@/shared/components/PageHeader.tsx'
 import { DateRangeFilter, FilterBar, StatusFilter } from '@/shared/components/FilterBar.tsx'
 import { SearchInput } from '@/shared/components/SearchInput.tsx'
@@ -15,6 +19,85 @@ import { displayValue, formatMoney, organizationName } from '@/shared/utils/form
 import { DownloadReportButton } from '@/shared/reports/DownloadReportButton.tsx'
 import { createListReport, listReportFilters, reportStatus } from '@/shared/reports/buildReport.ts'
 import { fetchAllPages } from '@/shared/reports/fetchAllPages.ts'
+
+type SelectionMode = OfferSelectionSetting['offer_selection_mode']
+
+const selectionModeQueryKey = ['settings', 'offer-selection'] as const
+const selectionModeLabels = {
+  admin: { title: 'settings.offerSelectionAdmin', hint: 'settings.offerSelectionAdminHint' },
+  customer: { title: 'settings.offerSelectionCustomer', hint: 'settings.offerSelectionCustomerHint' },
+} as const
+
+function OfferSelectionControl() {
+  const { t } = useTranslation()
+  const { hasPermission } = useAuth()
+  const queryClient = useQueryClient()
+  const [pendingMode, setPendingMode] = useState<SelectionMode | null>(null)
+  const query = useQuery({ queryKey: selectionModeQueryKey, queryFn: fetchOfferSelectionMode })
+  const save = useMutation({
+    mutationFn: updateOfferSelectionMode,
+    onMutate: async () => {
+      await queryClient.cancelQueries({ queryKey: selectionModeQueryKey })
+    },
+    onSuccess: (setting) => {
+      queryClient.setQueryData(selectionModeQueryKey, setting)
+      setPendingMode(null)
+    },
+  })
+  const activeMode = query.data?.offer_selection_mode
+  const canManage = hasPermission(PERMISSIONS.QUOTATIONS_MANAGE)
+
+  return (
+    <section className="mz-card" aria-labelledby="offer-selection-title">
+      <div className="mz-card__body">
+        <h2 id="offer-selection-title">{t('settings.offerSelection')}</h2>
+        {query.isPending && <p role="status">{t('common.loading')}</p>}
+        {query.isError && (
+          <>
+            <p role="alert">{t('settings.offerSelectionLoadFailed')}</p>
+            <button type="button" className="mz-btn mz-btn--ghost" disabled={query.isFetching} onClick={() => void query.refetch()}>
+              {t('common.retry')}
+            </button>
+          </>
+        )}
+        {activeMode && canManage && !query.isError ? (
+          <select
+            className="mz-input"
+            aria-labelledby="offer-selection-title"
+            value={activeMode}
+            disabled={save.isPending || pendingMode !== null}
+            onChange={(event) => {
+              save.reset()
+              setPendingMode(event.target.value === 'admin' ? 'admin' : 'customer')
+            }}
+          >
+            <option value="admin">{t(selectionModeLabels.admin.title)}</option>
+            <option value="customer">{t(selectionModeLabels.customer.title)}</option>
+          </select>
+        ) : activeMode && <strong>{t(selectionModeLabels[activeMode].title)}</strong>}
+        {activeMode && <p>{t(selectionModeLabels[activeMode].hint)}</p>}
+        {save.isSuccess && <p role="status">{t('settings.offerSelectionSaved')}</p>}
+      </div>
+      <ConfirmDialog
+        open={pendingMode !== null}
+        title={t('settings.offerSelectionSave')}
+        confirmLabel={t(save.isPending ? 'common.saving' : 'common.save')}
+        busy={save.isPending}
+        onConfirm={() => {
+          if (pendingMode) save.mutate(pendingMode)
+        }}
+        onClose={() => {
+          setPendingMode(null)
+          save.reset()
+        }}
+      >
+        {pendingMode && <p>{t(selectionModeLabels[pendingMode].title)}</p>}
+        <p>{t('settings.offerSelectionHint')}</p>
+        {save.isError && <p role="alert">{t('settings.offerSelectionFailed')}</p>}
+      </ConfirmDialog>
+    </section>
+  )
+}
 
 export function QuotationsPage() {
   const { t } = useTranslation()
@@ -98,6 +181,7 @@ export function QuotationsPage() {
           />
         }
       />
+      <OfferSelectionControl />
       <FilterBar>
         <SearchInput
           value={list.search}

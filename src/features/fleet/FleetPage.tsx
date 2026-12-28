@@ -27,7 +27,7 @@ import { ConfirmDialog } from '@/shared/components/ConfirmDialog.tsx'
 import { FormField } from '@/shared/components/FormField.tsx'
 import { SectionTitle } from '@/shared/components/SectionTitle.tsx'
 import { useListQuery } from '@/shared/hooks/useListQuery.ts'
-import { displayValue, formatDate, organizationName } from '@/shared/utils/format.ts'
+import { displayValue, formatExpiryDate, organizationName } from '@/shared/utils/format.ts'
 import { ExcelImportDialog } from '@/shared/components/ExcelImportDialog.tsx'
 import { DEFAULT_TRIP_LOAD_LIMIT_TONS } from '@/features/fleet/tripLoad.ts'
 import type { SpreadsheetImportError } from '@/core/api/services.ts'
@@ -206,7 +206,7 @@ export function FleetPage() {
       ? [{ id: 'org', header: t('common.provider'), cell: (row: Truck) => organizationName(row.organization) }]
       : []),
     { id: 'driver', header: t('fleet.assignedDriver'), cell: (row) => displayValue(row.assigned_driver?.name) },
-    { id: 'insurance', header: t('fleet.insurance'), cell: (row) => formatDate(row.insurance_expires_at) },
+    { id: 'insurance', header: t('fleet.insurance'), cell: (row) => formatExpiryDate(row.insurance_expires_at) },
     { id: 'status', header: t('common.status'), cell: (row) => <StatusBadge status={row.status} /> },
     ...(owner === 'platform' && canManage
       ? [
@@ -288,7 +288,7 @@ export function FleetPage() {
                     `${displayValue(row.make)} ${displayValue(row.model)}`,
                     organizationName(row.organization),
                     displayValue(row.assigned_driver?.name),
-                    formatDate(row.insurance_expires_at),
+                    formatExpiryDate(row.insurance_expires_at),
                     reportStatus(t, row.status),
                   ]),
                 })

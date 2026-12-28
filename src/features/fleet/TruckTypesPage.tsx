@@ -1,9 +1,10 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { createTruckType, deleteTruckType, fetchTruckTypes, updateTruckType } from '@/core/api/services.ts'
 import { getApiMessage } from '@/core/api/client.ts'
 import type { CatalogTruckType } from '@/core/api/types.ts'
+import { useAuth } from '@/core/auth/AuthContext.tsx'
 import { ACTIVE_STATUSES } from '@/core/constants/statuses.ts'
 import { PageHeader } from '@/shared/components/PageHeader.tsx'
 import { FilterBar, StatusFilter } from '@/shared/components/FilterBar.tsx'
@@ -26,6 +27,8 @@ const emptyForm = {
 
 export function TruckTypesPage() {
   const { t, i18n } = useTranslation()
+  const { user } = useAuth()
+  const canManagePhoto = user?.user_type === 'platform' && user.roles?.includes('Super Admin')
   const list = useListQuery()
   const queryClient = useQueryClient()
   const query = useQuery({
@@ -38,6 +41,15 @@ export function TruckTypesPage() {
   const [form, setForm] = useState(emptyForm)
   const [feedback, setFeedback] = useState('')
   const [error, setError] = useState('')
+  const [photo, setPhoto] = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const [removePhoto, setRemovePhoto] = useState(false)
+  const photoUrl = photo ? preview : removePhoto ? null : editing?.image_url
+
+  useEffect(() => {
+    if (!preview) return
+    return () => URL.revokeObjectURL(preview)
+  }, [preview])
 
   const filteredRows = useMemo(() => {
     const items = query.data ?? []
@@ -70,12 +82,14 @@ export function TruckTypesPage() {
   }
 
   function openCreate() {
+    resetPhoto()
     setEditing(null)
     setForm(emptyForm)
     setFormOpen(true)
   }
 
   function openEdit(row: CatalogTruckType) {
+    resetPhoto()
     setEditing(row)
     setForm({
       code: row.code,
@@ -87,6 +101,13 @@ export function TruckTypesPage() {
     setFormOpen(true)
   }
 
+  function resetPhoto() {
+    setPhoto(null)
+    setPreview(null)
+    setRemovePhoto(false)
+    setError('')
+  }
+
   const saveMutation = useMutation({
     mutationFn: async () => {
       const payload = {
@@ -95,14 +116,19 @@ export function TruckTypesPage() {
         is_active: form.is_active,
         sort_order: Number(form.sort_order) || 0,
         ...(editing ? {} : { code: form.code.trim() }),
+        ...(canManagePhoto && photo ? { photo } : {}),
+        ...(canManagePhoto && removePhoto ? { remove_photo: true } : {}),
       }
-      return editing ? updateTruckType(editing.id, payload) : createTruckType({ ...payload, code: form.code.trim() })
+      return editing
+        ? updateTruckType(editing.id, payload, i18n.language)
+        : createTruckType({ ...payload, code: form.code.trim() }, i18n.language)
     },
     onSuccess: async () => {
       setFeedback(editing ? t('truckTypes.updateSuccess') : t('truckTypes.createSuccess'))
       setError('')
       setFormOpen(false)
       setEditing(null)
+      resetPhoto()
       await queryClient.invalidateQueries({ queryKey: ['truck-types'] })
       await queryClient.invalidateQueries({ queryKey: ['catalog'] })
     },
@@ -139,6 +165,13 @@ export function TruckTypesPage() {
   })
 
   const columns: Column<CatalogTruckType>[] = [
+    {
+      id: 'photo',
+      header: t('truckTypes.photo'),
+      cell: (row) => row.image_url ? (
+        <img src={row.image_url} alt="" width={56} height={40} loading="lazy" style={{ objectFit: 'cover' }} />
+      ) : null,
+    },
     { id: 'name', header: t('common.name'), cell: (row) => typeName(row) },
     { id: 'name_ar', header: t('truckTypes.nameAr'), cell: (row) => displayValue(row.name_ar) },
     { id: 'code', header: t('truckTypes.code'), cell: (row) => row.code },
@@ -166,7 +199,7 @@ export function TruckTypesPage() {
               disabled={toggleMutation.isPending}
               onClick={() => toggleMutation.mutate(row)}
             />
-            {!row.is_system ? (
+            {!row.is_system && (!row.image_url || canManagePhoto) ? (
               <TableIconButton icon="delete" tone="danger" label={t('truckTypes.delete')} onClick={() => setDeleteTarget(row)} />
             ) : null}
           </div>
@@ -193,7 +226,7 @@ export function TruckTypesPage() {
         }
       />
       {feedback ? <div className="mz-alert mz-alert--ok" style={{ marginBottom: 12 }}>{feedback}</div> : null}
-      {error ? <div className="mz-alert" style={{ marginBottom: 12 }}>{error}</div> : null}
+      {error && !formOpen ? <div className="mz-alert" style={{ marginBottom: 12 }}>{error}</div> : null}
       <FilterBar>
         <SearchInput value={list.search} onChange={(value) => list.setFilter('search', value)} />
         <StatusFilter
@@ -229,9 +262,13 @@ export function TruckTypesPage() {
           const formEl = document.getElementById('truck-type-form') as HTMLFormElement | null
           formEl?.requestSubmit()
         }}
-        onClose={() => setFormOpen(false)}
+        onClose={() => {
+          setFormOpen(false)
+          resetPhoto()
+        }}
       >
         <form id="truck-type-form" className="mz-form" onSubmit={onSubmit}>
+          {error ? <div className="mz-alert" role="alert">{error}</div> : null}
           <FormField label={t('truckTypes.code')} htmlFor="truck-type-code" required hint={t('truckTypes.codeHint')}>
             <input
               id="truck-type-code"
@@ -270,6 +307,44 @@ export function TruckTypesPage() {
               onChange={(event) => setForm((current) => ({ ...current, sort_order: event.target.value }))}
             />
           </FormField>
+          {canManagePhoto && (
+            <FormField label={t('truckTypes.photo')} htmlFor="truck-type-photo" hint={t('truckTypes.photoHint')}>
+              {photoUrl && (
+                <img src={photoUrl} alt={t('truckTypes.photoPreview')} width={144} height={96} style={{ objectFit: 'contain' }} />
+              )}
+              <input
+                id="truck-type-photo"
+                className="mz-input"
+                type="file"
+                accept=".png,.jpg,.jpeg,image/png,image/jpeg"
+                disabled={saveMutation.isPending}
+                onChange={(event) => {
+                  const file = event.currentTarget.files?.[0]
+                  if (!file) return
+                  setPhoto(file)
+                    setPreview(URL.createObjectURL(file))
+                  setRemovePhoto(false)
+                  setError('')
+                  event.currentTarget.value = ''
+                }}
+              />
+              {(photo || (editing?.image_url && !removePhoto)) && (
+                <button
+                  type="button"
+                  className="mz-btn"
+                  disabled={saveMutation.isPending}
+                  onClick={() => {
+                    setPhoto(null)
+                    setPreview(null)
+                    setRemovePhoto(!photo && Boolean(editing?.image_url))
+                    setError('')
+                  }}
+                >
+                  {t(photo ? 'truckTypes.clearPhotoSelection' : 'truckTypes.removePhoto')}
+                </button>
+              )}
+            </FormField>
+          )}
           <label className="mz-check">
             <input
               type="checkbox"

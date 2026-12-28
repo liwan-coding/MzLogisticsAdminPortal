@@ -77,6 +77,7 @@ export interface DriverProfile {
   civil_id?: string | null
   trip_rate?: string | number | null
   status?: string | null
+  registration_status?: 'pending' | 'approved' | 'rejected' | null
 }
 
 export interface AuthUser {
@@ -191,6 +192,7 @@ export interface Quotation {
   id: number
   reference: string
   shipment_request_id: number
+  owned_by_platform?: boolean
   total_price?: string | number | null
   transport_price?: string | number | null
   price_per_trip?: string | number | null
@@ -500,6 +502,7 @@ export interface CatalogTruckType {
   name: string
   name_ar: string
   label?: string
+  image_url?: string | null
   is_active: boolean
   is_system: boolean
   is_platform: boolean
@@ -526,6 +529,8 @@ export interface TruckTypeInput {
   name_ar: string
   is_active?: boolean
   sort_order?: number
+  photo?: File
+  remove_photo?: boolean
 }
 
 export interface PaymentMethodInput {

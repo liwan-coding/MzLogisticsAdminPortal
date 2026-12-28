@@ -376,6 +376,15 @@
     "whatsappSent": "أُرسلت رسالة التفعيل عبر واتساب."
   },
   "drivers": {
+    "registration": "التسجيل في MoveX",
+    "allRegistrations": "جميع الطلبات",
+    "registrationStatus": { "pending": "بانتظار المراجعة", "approved": "مقبول", "rejected": "مرفوض" },
+    "approveRegistration": "قبول الطلب",
+    "rejectRegistration": "رفض الطلب",
+    "approveRegistrationBody": "هل تريد السماح لـ {{name}} بتسجيل الدخول واستلام رحلات MoveX؟",
+    "rejectRegistrationBody": "هل تريد رفض طلب {{name}} للتسجيل كسائق في MoveX؟",
+    "reviewSaved": "تم حفظ قرار التسجيل.",
+    "reviewFailed": "تعذّر حفظ قرار التسجيل.",
     "title": "السائقون",
     "subtitle": "سائقو المنصة، والسائقون التابعون لمقدمي الخدمة.",
     "platformTab": "سائقو المنصة",
@@ -436,6 +445,12 @@
     "offerFromProvider": "عرض مقدم خدمة",
     "offerFromPlatform": "عرض المنصة",
     "platformOfferFormHint": "حدّد سعر العميل وكيف سينفّذ أسطول المنصة الحمولة. العميل يرى السعر فقط.",
+    "movexQuotation": "تقديم عرض سعر باسم MoveX",
+    "movexQuotationHint": "حدّد السعر وخطة الرحلات لأسطول MoveX. سيظهر عرض السعر للعميل إلى جانب العروض الأخرى للمقارنة.",
+    "submitMovexQuotation": "إرسال عرض سعر MoveX",
+    "withdrawMovexQuotation": "سحب عرض سعر MoveX",
+    "movexQuotationSubmitted": "تم إرسال عرض سعر MoveX.",
+    "movexQuotationWithdrawn": "تم سحب عرض سعر MoveX.",
     "platformFulfillment": "تنفّذه المنصة بأسطولها",
     "chooseTruckType": "اختر نوع الشاحنة",
     "providerPrice": "السعر الإجمالي للمزود",
@@ -802,6 +817,11 @@
   },
   "truckTypes": {
     "title": "أنواع الشاحنات",
+    "photo": "الصورة",
+    "photoHint": "JPEG أو PNG، بدقة تصل إلى 5 ميغابكسل.",
+    "photoPreview": "معاينة صورة نوع الشاحنة",
+    "clearPhotoSelection": "إلغاء اختيار الصورة",
+    "removePhoto": "إزالة الصورة",
     "subtitle": "كتالوج المنصة المستخدم عند إضافة الشاحنات وتقديم عروض الأسعار.",
     "create": "إضافة نوع",
     "createTitle": "نوع شاحنة جديد",
@@ -953,6 +973,7 @@
     "offerSelectionAdminHint": "عروض المزودين تبقى عند الإدارة. تنشر الإدارة عرضاً واحداً بسعر أعلى، والعميل يقبل هذا العرض.",
     "offerSelectionSave": "حفظ وضع الاختيار",
     "offerSelectionSaved": "تم حفظ وضع الاختيار. الطلبات الجديدة المنشورة ستستخدمه.",
+    "offerSelectionLoadFailed": "تعذر تحميل وضع الاختيار الحالي.",
     "offerSelectionFailed": "تعذر حفظ وضع الاختيار."
   },
   "users": {
